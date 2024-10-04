@@ -22,8 +22,19 @@ class User {
   // (using a static method to control how object(s) are created is a common "Factory" pattern)
   static async findByUsername(username, db) {
     // look up the user in the database
+    const x = await db.get('SELECT * FROM user WHERE username = ?', [username]);
 
     // if they exist, create and return a new User object with that data
+    if (x){
+      let user = new User({
+        id: x.id,
+        username: x.username,
+        password_hash: x.password_hash,
+        admin: x.admin
+      });
+
+      return user;
+    }
 
     // otherwise, return null
     return null;
@@ -38,25 +49,53 @@ class User {
     // rule 1: Username cannot be blank
     // rule 2: Username cannot already be used (hint: use findByUsername to check this)
     // rule 3: Password must be at least four characters
+    if (username === ""){
+      errors.push("Username cannot be blank");
+    }
+    const y = await User.findByUsername(username, db);
+    if (y) {
+      errors.push("Username is already taken");
+    }
+    if (password.length < 4) {
+
+      errors.push("Password must be at least four characters");
+    }
+    console.log(username);
+    console.log(errors);  
+  
 
     // if any rules failed, do not save the user to the db
     // done here, must return [success, user, errors]. at this point:
     //  success is false
     //  user is null (we didn't create one)
     //  errors is the array of errors we found
+    if(errors.length > 0){
+      return [false, null, errors]
+    }
 
 
     // if you got here, the data is good
     // hash the password and save the user to database
-
+    const pHash = await bcrypt.hash(password, 10);
 
     // create a new User object to return
     // - id, username, password_hash, and admin should match what just got saved to the db
     // - INSERT queries return an object that includes lastID, the id that was generated for the new row
 
+    const result = await db.run(
+      `INSERT INTO user (username, password_hash, admin) VALUES (?, ?, ?)`,[username, pHash, false]
+    );
+
+    const newUser = new User({
+      id: result.lastID,
+      username,
+      password_hash: pHash,
+      admin: false,
+    });
+
 
     // return [success, user, errors] (replace the placeholder below w/ real values)
-    return [false, null, errors];
+    return [true, newUser, errors]
   }
 
   // static method to see if the username/password combination is valid
@@ -65,13 +104,31 @@ class User {
 
     // quick check if username is blank or password < 4
     // if so, don't bother the database, just return null
+    if (username === ""){
+      return null;
+    }
+    if (password.length < 4) {
+
+      return null;
+    }
 
     // get user from database (hint: findByUsername)
     // if no user, return null
+    const user = await User.findByUsername(username, db);
+    if (!user){
+      return null;
+    }
+
+    const pvalid = await bcrypt.compare(password, user.password_hash);
 
     // got user, check password and return the user or null
-
-    return null;
+    if (pvalid){
+      return user;
+    }
+    else {
+      return null;
+    }
+    
   }
 }
 

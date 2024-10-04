@@ -1,5 +1,6 @@
 const express = require('express');
 const path = require('path');
+const bcrypt = require('bcryptjs');
 
 PORT=8080;
 
@@ -14,8 +15,14 @@ app.get('/hashword', (req,res) => {
 });
 
 app.post('/hashword', async (req,res) => {
+	const hash = await bcrypt.hash(req.body.password, 10);
+
+	const compare = await bcrypt.compare(req.body.password, hash);
+
 	res.render('passwordResult', {
 		password: req.body.password,
+		hash: hash,
+		compare: compare
 	});
 });
 
