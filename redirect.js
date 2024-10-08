@@ -19,13 +19,16 @@ app.get('/convo', (req,res) => {
 });
 
 app.post('/talk', (req,res) => {
+
     // append new message
     history.push(req.body.comment);
 
     // and re-render page w/ that info
-    res.render('redirectForm', {
-        history: history
-    });
+    // res.render('redirectForm', {
+    //     history: history
+    // });
+
+    res.redirect('/convo');
 });
 
 const isBad = str => str === "arugula";
