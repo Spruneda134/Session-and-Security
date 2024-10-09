@@ -44,7 +44,11 @@ app.set('view engine', 'ejs');
 
 app.get('/', (req,res) => {
 	// (this is just here so it doesn't hang)
-	res.render('home');
+	if (req.session.user) {
+        res.render('home', { user: req.session.user });
+    } else {
+        res.render('home');
+    }
 });
 
 //////////////////////////////////////////////////////////////////
@@ -60,8 +64,11 @@ app.get('/', (req,res) => {
 // outcome: render the login form
 
 app.get('/login', (req,res) => {
-	// (this is just here so this doesn't hang)
-	res.redirect('/');
+	if (req.session.user) {
+        res.redirect('/');
+    } else {
+        res.render('login');
+    }
 });
 
 ////////////////
@@ -79,15 +86,20 @@ app.get('/login', (req,res) => {
 
 app.post('/login', async (req,res) => {
 	// get username and password from the POST body
-
+    const { username, password } = req.body;
 	// call User.login to attempt to login
-
+    const user = await User.login(username, password, db);
 	// if success, store the user object in session and redirect to home page
-
+    if (user) {
+        console.log("logged in");
+        req.session.user = user;
+        res.redirect('/');
+    }
 	// else re-render the login form w/ errors and username
-
-	// (this is just here so this doesn't hang)
-	res.redirect('/');
+    else {
+        console.log("bad user/pass");
+        res.render('login', { failed: true, username });
+    }
 });
 
 //////////////////////////////////////////////////////////////////
@@ -105,7 +117,12 @@ app.post('/login', async (req,res) => {
 app.get('/register', (req,res) => {
 
 	// (this is just here so this doesn't hang)
-	res.redirect('/');
+    if (req.session.user) {
+        res.redirect('/');
+    } else {
+        res.render('register');
+    }
+
 });
 
 ////////////////
@@ -124,15 +141,19 @@ app.get('/register', (req,res) => {
 
 app.post('/register', async (req,res) => {
 	// get username and password from the POST body
-
+    const { username, password } = req.body;
 	// call User.signup to attempt to register
+    const [success, user, errors] = await User.signup(username, password, db);
 
 	// if success, store the user object in session and redirect to home page
-
+    if (success) {
+        req.session.user = user;
+        res.redirect('/');
+    }
 	// else re-render the registration form w/ errors and username
-
-	// (this is just here so this doesn't hang)
-	res.redirect('/');
+    else {
+        res.render('register', { errors, username });
+    }
 });
 
 //////////////////////////////////////////////////////////////////
@@ -148,8 +169,12 @@ app.post('/register', async (req,res) => {
 
 app.get('/content', (req,res) => {
 
-	// (this is just here so this doesn't hang)
-	res.redirect('/');
+    if (req.session.user) {
+        res.render('content', { user: req.session.user });
+    } else {
+        res.render('noaccess');
+    }
+
 });
 
 //////////////////////////////////////////////////////////////////
